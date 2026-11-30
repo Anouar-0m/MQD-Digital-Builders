@@ -83,3 +83,41 @@ function mqb_register_candidature() {
 	);
 }
 add_action( 'init', 'mqb_register_candidature' );
+
+
+
+/**
+ * Type de contenu Vidéo ou photo.
+ * Public : il a ses pages sur le site.
+ */
+function mqb_register_video_photo() {
+	// Textes affichés dans l'admin.
+	$labels = array(
+		'name'               => 'Vidéos et photos',
+		'singular_name'      => 'Vidéo ou photo',
+		'menu_name'          => 'Vidéos et photos',
+		'all_items'          => 'Toutes les vidéos et photos',
+		'add_new'            => 'Ajouter',
+		'add_new_item'       => 'Ajouter une vidéo ou une photo',
+		'edit_item'          => 'Modifier la vidéo ou la photo',
+		'new_item'           => 'Nouvelle vidéo ou photo',
+		'view_item'          => 'Voir la vidéo ou la photo',
+		'search_items'       => 'Rechercher une vidéo ou une photo',
+		'not_found'          => 'Aucune vidéo ou photo trouvée',
+		'not_found_in_trash' => 'Aucune vidéo ou photo dans la corbeille',
+	);
+
+	register_post_type(
+		'video-photo', // Nom interne du type, identique à celui du modèle de contenus.
+		array(
+			'labels'       => $labels,
+			'public'       => true, // Visible sur le site.
+			'has_archive'  => true, // Page qui liste toutes les vidéos et photos.
+			'rewrite'      => array( 'slug' => 'videos-photos' ), // URL : /videos-photos/.
+			'menu_icon'    => 'dashicons-video-alt3',
+			'supports'     => array( 'title', 'editor', 'thumbnail' ), // Titre, texte, image.
+			'show_in_rest' => true, // Éditeur de blocs et accès par l'API REST.
+		)
+	);
+}
+add_action( 'init', 'mqb_register_video_photo' );
