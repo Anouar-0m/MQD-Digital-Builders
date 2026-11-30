@@ -38,8 +38,7 @@ function mqb_register_evenement() {
 			'labels'       => $labels,
 			'public'       => true, // Visible sur le site.
 			'has_archive'  => true, // Page qui liste tous les événements.
-			'rewrite'      => array( 'slug' => 'evenements' ), // URL : /evenements/.
-			'menu_icon'    => 'dashicons-calendar-alt',
+			'rewrite'      => array( 'slug' => 'agenda' ), // URLs : /agenda/ et /agenda/nom-de-l-evenement/.			'menu_icon'    => 'dashicons-calendar-alt',
 			'supports'     => array( 'title', 'editor', 'thumbnail' ), // Titre, texte, image.
 			'show_in_rest' => true, // Éditeur de blocs et accès par l'API REST pour n8n.
 		)
@@ -113,8 +112,7 @@ function mqb_register_video_photo() {
 			'labels'       => $labels,
 			'public'       => true, // Visible sur le site.
 			'has_archive'  => true, // Page qui liste toutes les vidéos et photos.
-			'rewrite'      => array( 'slug' => 'videos-photos' ), // URL : /videos-photos/.
-			'menu_icon'    => 'dashicons-video-alt3',
+			'rewrite'      => array( 'slug' => 'actualites/videos-et-photos' ), // URL : /actualites/videos-et-photos/.			'menu_icon'    => 'dashicons-video-alt3',
 			'supports'     => array( 'title', 'editor', 'thumbnail' ), // Titre, texte, image.
 			'show_in_rest' => true, // Éditeur de blocs et accès par l'API REST.
 		)
