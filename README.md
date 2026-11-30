@@ -56,6 +56,36 @@ L'association valorise les quartiers populaires par la musique, le sport, l'audi
     └── plugins/mqb-features/ fonctionnalités sur mesure
 ```
 
+## Environnement de développement
+
+Le développement se fait en local avec Local, sur un site WordPress nommé mqb-dev, à l'adresse http://mqb-dev.local.
+
+| Élément | Version |
+| --- | --- |
+| Serveur web | nginx |
+| PHP | 8.2.29 |
+| Base de données | MySQL 8.4.0 |
+| WordPress | 7.1.5 |
+
+Installation :
+
+1. Installer Local et créer un site mqb-dev avec ces versions.
+2. Cloner ce dépôt.
+3. Relier le thème et le plugin au site Local avec deux jonctions Windows, dans PowerShell, en remplaçant le dossier du dépôt :
+
+```
+New-Item -ItemType Junction -Path "$HOME\Local Sites\mqb-dev\app\public\wp-content\themes\mqb-theme" -Target "<dossier du dépôt>\wp-content\themes\mqb-theme"
+New-Item -ItemType Junction -Path "$HOME\Local Sites\mqb-dev\app\public\wp-content\plugins\mqb-features" -Target "<dossier du dépôt>\wp-content\plugins\mqb-features"
+```
+
+4. Activer le plugin mqb-features et le thème mqb-theme dans WP Admin.
+
+Les identifiants du site local restent sur le poste, jamais dans Git.
+
+## Dépôts dev et prod
+
+Ce dépôt est le dépôt de développement. Le dépôt MQD-Digital-Builders-prod reçoit seulement le thème et le plugin validés.
+
 
 ## Extensions tierces
 
