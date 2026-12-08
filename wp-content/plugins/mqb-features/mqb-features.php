@@ -119,3 +119,71 @@ function mqb_register_video_photo() {
 	);
 }
 add_action( 'init', 'mqb_register_video_photo' );
+
+/** Boîte « Informations pratiques » de l'événement. */
+function mqb_evenement_add_meta_box() {
+	add_meta_box(
+		'mqb_evenement_infos',           // Identifiant.
+		'Informations pratiques',        // Titre.
+		'mqb_evenement_render_meta_box', // Fonction d'affichage.
+		'evenement',                     // Type de contenu.
+		'normal',                        // Zone : sous l'éditeur.
+		'high'                           // Position : en haut de la zone.
+	);
+}
+add_action( 'add_meta_boxes', 'mqb_evenement_add_meta_box' );
+
+/** Affichage des champs de la boîte. */
+function mqb_evenement_render_meta_box( $post ) {
+	// Jeton de sécurité du formulaire.
+	wp_nonce_field( 'mqb_evenement_save', 'mqb_evenement_nonce' );
+
+	// Valeurs déjà enregistrées.
+	$date  = get_post_meta( $post->ID, 'mqb_date_debut', true );
+	$debut = get_post_meta( $post->ID, 'mqb_heure_debut', true );
+	$fin   = get_post_meta( $post->ID, 'mqb_heure_fin', true );
+	$lieu  = get_post_meta( $post->ID, 'mqb_lieu', true );
+	?>
+	<p>
+		<label for="mqb_date_debut">Date de début</label><br>
+		<input type="date" id="mqb_date_debut" name="mqb_date_debut" value="<?php echo esc_attr( $date ); ?>">
+	</p>
+	<p>
+		<label for="mqb_heure_debut">Heure de début</label><br>
+		<input type="time" id="mqb_heure_debut" name="mqb_heure_debut" value="<?php echo esc_attr( $debut ); ?>">
+	</p>
+	<p>
+		<label for="mqb_heure_fin">Heure de fin</label><br>
+		<input type="time" id="mqb_heure_fin" name="mqb_heure_fin" value="<?php echo esc_attr( $fin ); ?>">
+	</p>
+	<p>
+		<label for="mqb_lieu">Lieu</label><br>
+		<input type="text" id="mqb_lieu" name="mqb_lieu" class="widefat" value="<?php echo esc_attr( $lieu ); ?>">
+	</p>
+	<?php
+}
+
+/** Enregistrement des champs à la mise à jour de l'événement. */
+function mqb_evenement_save( $post_id ) {
+	// Jeton absent ou invalide : arrêt.
+	if ( ! isset( $_POST['mqb_evenement_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['mqb_evenement_nonce'] ) ), 'mqb_evenement_save' ) ) {
+		return;
+	}
+	// Enregistrement automatique : aucun champ envoyé, arrêt.
+	if ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) {
+		return;
+	}
+	// Droit de modification manquant : arrêt.
+	if ( ! current_user_can( 'edit_post', $post_id ) ) {
+		return;
+	}
+
+	$champs = array( 'mqb_date_debut', 'mqb_heure_debut', 'mqb_heure_fin', 'mqb_lieu' );
+	foreach ( $champs as $champ ) {
+		if ( isset( $_POST[ $champ ] ) ) {
+			// Texte nettoyé avant stockage.
+			update_post_meta( $post_id, $champ, sanitize_text_field( wp_unslash( $_POST[ $champ ] ) ) );
+		}
+	}
+}
+add_action( 'save_post_evenement', 'mqb_evenement_save' );
