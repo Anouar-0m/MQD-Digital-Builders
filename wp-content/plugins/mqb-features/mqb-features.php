@@ -120,6 +120,20 @@ function mqb_register_video_photo() {
 }
 add_action( 'init', 'mqb_register_video_photo' );
 
+/** Liste des champs de l'événement : clé, libellé et type. */
+function mqb_evenement_champs() {
+	return array(
+		'mqb_date_debut'  => array( 'label' => 'Date de début',  'type' => 'date' ),
+		'mqb_heure_debut' => array( 'label' => 'Heure de début', 'type' => 'time' ),
+		'mqb_heure_fin'   => array( 'label' => 'Heure de fin',   'type' => 'time' ),
+		'mqb_lieu'        => array( 'label' => 'Lieu',           'type' => 'text' ),
+		'mqb_acces'       => array( 'label' => 'Accès',          'type' => 'text' ),
+		'mqb_prix'        => array( 'label' => 'Prix',           'type' => 'text' ),
+		'mqb_aides'       => array( 'label' => 'Aides',          'type' => 'text' ),
+		'mqb_age'         => array( 'label' => 'Âge conseillé',  'type' => 'text' ),
+	);
+}
+
 /** Boîte « Informations pratiques » de l'événement. */
 function mqb_evenement_add_meta_box() {
 	add_meta_box(
@@ -138,29 +152,16 @@ function mqb_evenement_render_meta_box( $post ) {
 	// Jeton de sécurité du formulaire.
 	wp_nonce_field( 'mqb_evenement_save', 'mqb_evenement_nonce' );
 
-	// Valeurs déjà enregistrées.
-	$date  = get_post_meta( $post->ID, 'mqb_date_debut', true );
-	$debut = get_post_meta( $post->ID, 'mqb_heure_debut', true );
-	$fin   = get_post_meta( $post->ID, 'mqb_heure_fin', true );
-	$lieu  = get_post_meta( $post->ID, 'mqb_lieu', true );
-	?>
-	<p>
-		<label for="mqb_date_debut">Date de début</label><br>
-		<input type="date" id="mqb_date_debut" name="mqb_date_debut" value="<?php echo esc_attr( $date ); ?>">
-	</p>
-	<p>
-		<label for="mqb_heure_debut">Heure de début</label><br>
-		<input type="time" id="mqb_heure_debut" name="mqb_heure_debut" value="<?php echo esc_attr( $debut ); ?>">
-	</p>
-	<p>
-		<label for="mqb_heure_fin">Heure de fin</label><br>
-		<input type="time" id="mqb_heure_fin" name="mqb_heure_fin" value="<?php echo esc_attr( $fin ); ?>">
-	</p>
-	<p>
-		<label for="mqb_lieu">Lieu</label><br>
-		<input type="text" id="mqb_lieu" name="mqb_lieu" class="widefat" value="<?php echo esc_attr( $lieu ); ?>">
-	</p>
-	<?php
+	foreach ( mqb_evenement_champs() as $cle => $champ ) {
+		// Valeur déjà enregistrée.
+		$valeur = get_post_meta( $post->ID, $cle, true );
+		?>
+		<p>
+			<label for="<?php echo esc_attr( $cle ); ?>"><?php echo esc_html( $champ['label'] ); ?></label><br>
+			<input type="<?php echo esc_attr( $champ['type'] ); ?>" id="<?php echo esc_attr( $cle ); ?>" name="<?php echo esc_attr( $cle ); ?>" class="<?php echo ( 'text' === $champ['type'] ) ? 'widefat' : ''; ?>" value="<?php echo esc_attr( $valeur ); ?>">
+		</p>
+		<?php
+	}
 }
 
 /** Enregistrement des champs à la mise à jour de l'événement. */
@@ -178,11 +179,10 @@ function mqb_evenement_save( $post_id ) {
 		return;
 	}
 
-	$champs = array( 'mqb_date_debut', 'mqb_heure_debut', 'mqb_heure_fin', 'mqb_lieu' );
-	foreach ( $champs as $champ ) {
-		if ( isset( $_POST[ $champ ] ) ) {
+	foreach ( array_keys( mqb_evenement_champs() ) as $cle ) {
+		if ( isset( $_POST[ $cle ] ) ) {
 			// Texte nettoyé avant stockage.
-			update_post_meta( $post_id, $champ, sanitize_text_field( wp_unslash( $_POST[ $champ ] ) ) );
+			update_post_meta( $post_id, $cle, sanitize_text_field( wp_unslash( $_POST[ $cle ] ) ) );
 		}
 	}
 }
