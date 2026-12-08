@@ -120,63 +120,92 @@ function mqb_register_video_photo() {
 }
 add_action( 'init', 'mqb_register_video_photo' );
 
-/** Liste des champs de l'événement : clé, libellé et type. */
-function mqb_evenement_champs() {
-	return array(
-		'mqb_date_debut'  => array( 'label' => 'Date de début',  'type' => 'date' ),
-		'mqb_heure_debut' => array( 'label' => 'Heure de début', 'type' => 'time' ),
-		'mqb_heure_fin'   => array( 'label' => 'Heure de fin',   'type' => 'time' ),
-		'mqb_lieu'        => array( 'label' => 'Lieu',           'type' => 'text' ),
-		'mqb_acces'       => array( 'label' => 'Accès',          'type' => 'text' ),
-		'mqb_prix'        => array( 'label' => 'Prix',           'type' => 'text' ),
-		'mqb_aides'       => array( 'label' => 'Aides',          'type' => 'text' ),
-		'mqb_age'         => array( 'label' => 'Âge conseillé',  'type' => 'text' ),
-		'mqb_inscription' => array( 'label' => 'Adresse d’inscription', 'type' => 'url' ),
-		'mqb_statut'      => array(
-			'label'   => 'Statut',
-			'type'    => 'select',
-			'options' => array(
-				'ouvert'  => 'Ouvert',
-				'complet' => 'Complet',
-				'annule'  => 'Annulé',
+/** Liste des champs de chaque type de contenu : clé, libellé et type. */
+function mqb_champs( $type_contenu ) {
+	$champs = array(
+		'evenement'   => array(
+			'mqb_date_debut'  => array( 'label' => 'Date de début',  'type' => 'date' ),
+			'mqb_heure_debut' => array( 'label' => 'Heure de début', 'type' => 'time' ),
+			'mqb_heure_fin'   => array( 'label' => 'Heure de fin',   'type' => 'time' ),
+			'mqb_lieu'        => array( 'label' => 'Lieu',           'type' => 'text' ),
+			'mqb_acces'       => array( 'label' => 'Accès',          'type' => 'text' ),
+			'mqb_prix'        => array( 'label' => 'Prix',           'type' => 'text' ),
+			'mqb_aides'       => array( 'label' => 'Aides',          'type' => 'text' ),
+			'mqb_age'         => array( 'label' => 'Âge conseillé',  'type' => 'text' ),
+			'mqb_inscription' => array( 'label' => 'Adresse d’inscription', 'type' => 'url' ),
+			'mqb_statut'      => array(
+				'label'   => 'Statut',
+				'type'    => 'select',
+				'options' => array(
+					'ouvert'  => 'Ouvert',
+					'complet' => 'Complet',
+					'annule'  => 'Annulé',
+				),
 			),
 		),
+		'candidature' => array(
+			'mqb_email'         => array( 'label' => 'E-mail',               'type' => 'email' ),
+			'mqb_lien_media'    => array( 'label' => 'Lien média',           'type' => 'url' ),
+			'mqb_mineur'        => array( 'label' => 'J’ai moins de 18 ans', 'type' => 'checkbox' ),
+			'mqb_statut'        => array(
+				'label'   => 'Statut',
+				'type'    => 'select',
+				'options' => array(
+					'recue' => 'Reçue',
+				),
+			),
+			'mqb_accuse_envoye' => array( 'label' => 'Accusé envoyé',        'type' => 'checkbox' ),
+		),
 	);
+
+	return isset( $champs[ $type_contenu ] ) ? $champs[ $type_contenu ] : array();
 }
 
-/** Boîte « Informations pratiques » de l'événement. */
-function mqb_evenement_add_meta_box() {
-	add_meta_box(
-		'mqb_evenement_infos',           // Identifiant.
-		'Informations pratiques',        // Titre.
-		'mqb_evenement_render_meta_box', // Fonction d'affichage.
-		'evenement',                     // Type de contenu.
-		'normal',                        // Zone : sous l'éditeur.
-		'high'                           // Position : en haut de la zone.
+/** Boîtes de champs : un titre par type de contenu. */
+function mqb_add_meta_boxes() {
+	$titres = array(
+		'evenement'   => 'Informations pratiques',
+		'candidature' => 'Informations de la candidature',
 	);
+	foreach ( $titres as $type_contenu => $titre ) {
+		add_meta_box(
+			'mqb_infos',           // Identifiant.
+			$titre,                // Titre.
+			'mqb_render_meta_box', // Fonction d'affichage.
+			$type_contenu,         // Type de contenu.
+			'normal',              // Zone : sous l'éditeur.
+			'high'                 // Position : en haut de la zone.
+		);
+	}
 }
-add_action( 'add_meta_boxes', 'mqb_evenement_add_meta_box' );
+add_action( 'add_meta_boxes', 'mqb_add_meta_boxes' );
 
 /** Affichage des champs de la boîte. */
-function mqb_evenement_render_meta_box( $post ) {
+function mqb_render_meta_box( $post ) {
 	// Jeton de sécurité du formulaire.
-	wp_nonce_field( 'mqb_evenement_save', 'mqb_evenement_nonce' );
+	wp_nonce_field( 'mqb_save', 'mqb_nonce' );
 
-	foreach ( mqb_evenement_champs() as $cle => $champ ) {
+	foreach ( mqb_champs( $post->post_type ) as $cle => $champ ) {
 		// Valeur déjà enregistrée.
 		$valeur = get_post_meta( $post->ID, $cle, true );
-		// Pleine largeur pour les champs texte et lien.
-		$classe = in_array( $champ['type'], array( 'text', 'url' ), true ) ? 'widefat' : '';
+		// Pleine largeur pour les champs texte, lien et e-mail.
+		$classe = in_array( $champ['type'], array( 'text', 'url', 'email' ), true ) ? 'widefat' : '';
 		?>
 		<p>
-			<label for="<?php echo esc_attr( $cle ); ?>"><?php echo esc_html( $champ['label'] ); ?></label><br>
 			<?php if ( 'select' === $champ['type'] ) : ?>
+				<label for="<?php echo esc_attr( $cle ); ?>"><?php echo esc_html( $champ['label'] ); ?></label><br>
 				<select id="<?php echo esc_attr( $cle ); ?>" name="<?php echo esc_attr( $cle ); ?>">
 					<?php foreach ( $champ['options'] as $option => $libelle ) : ?>
 						<option value="<?php echo esc_attr( $option ); ?>" <?php selected( $valeur, $option ); ?>><?php echo esc_html( $libelle ); ?></option>
 					<?php endforeach; ?>
 				</select>
+			<?php elseif ( 'checkbox' === $champ['type'] ) : ?>
+				<label>
+					<input type="checkbox" id="<?php echo esc_attr( $cle ); ?>" name="<?php echo esc_attr( $cle ); ?>" value="1" <?php checked( $valeur, '1' ); ?>>
+					<?php echo esc_html( $champ['label'] ); ?>
+				</label>
 			<?php else : ?>
+				<label for="<?php echo esc_attr( $cle ); ?>"><?php echo esc_html( $champ['label'] ); ?></label><br>
 				<input type="<?php echo esc_attr( $champ['type'] ); ?>" id="<?php echo esc_attr( $cle ); ?>" name="<?php echo esc_attr( $cle ); ?>" class="<?php echo esc_attr( $classe ); ?>" value="<?php echo esc_attr( $valeur ); ?>">
 			<?php endif; ?>
 		</p>
@@ -184,10 +213,10 @@ function mqb_evenement_render_meta_box( $post ) {
 	}
 }
 
-/** Enregistrement des champs à la mise à jour de l'événement. */
-function mqb_evenement_save( $post_id ) {
+/** Enregistrement des champs à la mise à jour d'un contenu. */
+function mqb_save_meta_box( $post_id ) {
 	// Jeton absent ou invalide : arrêt.
-	if ( ! isset( $_POST['mqb_evenement_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['mqb_evenement_nonce'] ) ), 'mqb_evenement_save' ) ) {
+	if ( ! isset( $_POST['mqb_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['mqb_nonce'] ) ), 'mqb_save' ) ) {
 		return;
 	}
 	// Enregistrement automatique : aucun champ envoyé, arrêt.
@@ -199,7 +228,12 @@ function mqb_evenement_save( $post_id ) {
 		return;
 	}
 
-	foreach ( mqb_evenement_champs() as $cle => $champ ) {
+	foreach ( mqb_champs( get_post_type( $post_id ) ) as $cle => $champ ) {
+		if ( 'checkbox' === $champ['type'] ) {
+			// Case décochée : aucun envoi, valeur 0.
+			update_post_meta( $post_id, $cle, isset( $_POST[ $cle ] ) ? '1' : '0' );
+			continue;
+		}
 		if ( ! isset( $_POST[ $cle ] ) ) {
 			continue;
 		}
@@ -209,6 +243,9 @@ function mqb_evenement_save( $post_id ) {
 		if ( 'url' === $champ['type'] ) {
 			// Adresse web valide, sinon vide.
 			$valeur = esc_url_raw( $valeur );
+		} elseif ( 'email' === $champ['type'] ) {
+			// Adresse e-mail valide, sinon vide.
+			$valeur = sanitize_email( $valeur );
 		} elseif ( 'select' === $champ['type'] && ! isset( $champ['options'][ $valeur ] ) ) {
 			// Valeur hors liste : première option.
 			$valeur = array_key_first( $champ['options'] );
@@ -217,4 +254,4 @@ function mqb_evenement_save( $post_id ) {
 		update_post_meta( $post_id, $cle, $valeur );
 	}
 }
-add_action( 'save_post_evenement', 'mqb_evenement_save' );
+add_action( 'save_post', 'mqb_save_meta_box' );
