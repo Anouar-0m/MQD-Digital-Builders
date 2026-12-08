@@ -131,6 +131,16 @@ function mqb_evenement_champs() {
 		'mqb_prix'        => array( 'label' => 'Prix',           'type' => 'text' ),
 		'mqb_aides'       => array( 'label' => 'Aides',          'type' => 'text' ),
 		'mqb_age'         => array( 'label' => 'Âge conseillé',  'type' => 'text' ),
+		'mqb_inscription' => array( 'label' => 'Adresse d’inscription', 'type' => 'url' ),
+		'mqb_statut'      => array(
+			'label'   => 'Statut',
+			'type'    => 'select',
+			'options' => array(
+				'ouvert'  => 'Ouvert',
+				'complet' => 'Complet',
+				'annule'  => 'Annulé',
+			),
+		),
 	);
 }
 
@@ -155,10 +165,20 @@ function mqb_evenement_render_meta_box( $post ) {
 	foreach ( mqb_evenement_champs() as $cle => $champ ) {
 		// Valeur déjà enregistrée.
 		$valeur = get_post_meta( $post->ID, $cle, true );
+		// Pleine largeur pour les champs texte et lien.
+		$classe = in_array( $champ['type'], array( 'text', 'url' ), true ) ? 'widefat' : '';
 		?>
 		<p>
 			<label for="<?php echo esc_attr( $cle ); ?>"><?php echo esc_html( $champ['label'] ); ?></label><br>
-			<input type="<?php echo esc_attr( $champ['type'] ); ?>" id="<?php echo esc_attr( $cle ); ?>" name="<?php echo esc_attr( $cle ); ?>" class="<?php echo ( 'text' === $champ['type'] ) ? 'widefat' : ''; ?>" value="<?php echo esc_attr( $valeur ); ?>">
+			<?php if ( 'select' === $champ['type'] ) : ?>
+				<select id="<?php echo esc_attr( $cle ); ?>" name="<?php echo esc_attr( $cle ); ?>">
+					<?php foreach ( $champ['options'] as $option => $libelle ) : ?>
+						<option value="<?php echo esc_attr( $option ); ?>" <?php selected( $valeur, $option ); ?>><?php echo esc_html( $libelle ); ?></option>
+					<?php endforeach; ?>
+				</select>
+			<?php else : ?>
+				<input type="<?php echo esc_attr( $champ['type'] ); ?>" id="<?php echo esc_attr( $cle ); ?>" name="<?php echo esc_attr( $cle ); ?>" class="<?php echo esc_attr( $classe ); ?>" value="<?php echo esc_attr( $valeur ); ?>">
+			<?php endif; ?>
 		</p>
 		<?php
 	}
@@ -179,11 +199,22 @@ function mqb_evenement_save( $post_id ) {
 		return;
 	}
 
-	foreach ( array_keys( mqb_evenement_champs() ) as $cle ) {
-		if ( isset( $_POST[ $cle ] ) ) {
-			// Texte nettoyé avant stockage.
-			update_post_meta( $post_id, $cle, sanitize_text_field( wp_unslash( $_POST[ $cle ] ) ) );
+	foreach ( mqb_evenement_champs() as $cle => $champ ) {
+		if ( ! isset( $_POST[ $cle ] ) ) {
+			continue;
 		}
+		// Texte nettoyé avant stockage.
+		$valeur = sanitize_text_field( wp_unslash( $_POST[ $cle ] ) );
+
+		if ( 'url' === $champ['type'] ) {
+			// Adresse web valide, sinon vide.
+			$valeur = esc_url_raw( $valeur );
+		} elseif ( 'select' === $champ['type'] && ! isset( $champ['options'][ $valeur ] ) ) {
+			// Valeur hors liste : première option.
+			$valeur = array_key_first( $champ['options'] );
+		}
+
+		update_post_meta( $post_id, $cle, $valeur );
 	}
 }
 add_action( 'save_post_evenement', 'mqb_evenement_save' );
